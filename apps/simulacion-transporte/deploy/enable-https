@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+domain=simulacion-transporte.csyanzon.ar
+root=/var/www/simulacion-transporte
+config=/etc/nginx/conf.d/simulacion-transporte.conf
+getent ahostsv4 "$domain" | awk '{print $1}' | grep -qx '147.93.147.231' || exit 0
+certbot certonly --non-interactive --webroot -w "$root" --cert-name "$domain" -d "$domain" --keep-until-expiring --deploy-hook 'systemctl reload nginx'
+install -m 644 /etc/simulacion-transporte/https.conf "$config"
+if nginx -t && systemctl reload nginx; then
+    systemctl disable --now simulacion-transporte-https.timer
+else
+    install -m 644 /etc/simulacion-transporte/http.conf "$config"
+    exit 1
+fi

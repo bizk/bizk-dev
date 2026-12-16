@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CityFlux · Buenos Aires</title>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="grid"></div>
+    <div id="labels"></div>
+    <div id="readout">
+      <i data-lucide="crosshair"></i><span id="coordinates"></span
+      ><span id="ruler"></span>
+    </div>
+    <header>
+      <strong
+        ><svg
+          viewBox="0 0 32 32"
+          width="27"
+          height="27"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+        >
+          <path
+            d="M16 3 29 10 16 17 3 10Z M3 16 16 23 29 16 M3 22 16 29 29 22"
+          /></svg
+        >CityFlux</strong
+      >
+      <span class="workspace">Movilidad urbana</span>
+      <div class="location">
+        <button id="city">
+          <i data-lucide="map-pin"></i>Buenos Aires<i
+            data-lucide="chevron-down"
+          ></i>
+        </button>
+        <section hidden id="cities">
+          <button id="ba">Buenos Aires, AR <i data-lucide="check"></i></button
+          ><small>Próximamente, más ciudades</small>
+        </section>
+      </div>
+      <div id="status">Simulación en curso</div>
+      <button title="Acerca de la simulación" id="info">
+        <i data-lucide="circle-help"></i></button
+      ><button title="Pantalla completa" id="full">
+        <i data-lucide="maximize"></i>
+      </button>
+    </header>
+    <section id="layers">
+      <button id="collapse">
+        <i data-lucide="layers"></i>Capas del mapa<i
+          data-lucide="chevron-up"
+        ></i>
+      </button>
+      <div id="body">
+        <div id="nav">
+          <select id="district" aria-label="Ir al barrio">
+            <option value="">Toda CABA</option></select
+          ><button id="center">Obelisco</button>
+        </div>
+        <div class="sub">MOVILIDAD <span id="count"></span></div>
+        <div id="rows"></div>
+        <button id="heat" aria-pressed="false">
+          <i data-lucide="flame"></i>Mapa de calor<span class="switch"></span>
+        </button>
+        <div hidden id="scale">Baja <span></span> Alta</div>
+        <div class="sub">RECORRIDOS</div>
+        <select id="service" aria-label="Elegí un recorrido de tren o Trambús">
+          <option value="">Trenes y Trambús · Todos</option>
+        </select>
+        <div id="serviceDetails"></div>
+        <div class="sub metro">SUBTE<button id="all">Todas</button></div>
+        <div id="lines"></div>
+        <div id="details"></div>
+        <details id="picks">
+          <summary>
+            <i data-lucide="scan-search"></i>Explorar viajes cercanos
+          </summary>
+          <div>
+            <button class="pick">Auto</button
+            ><button class="pick">Colectivo</button
+            ><button class="pick">Subte</button
+            ><button class="pick">Peatón</button>
+          </div>
+          <div>
+            <button class="pick">Pasajero de colectivo</button
+            ><button class="pick">Pasajero de subte</button>
+          </div>
+          <div>
+            <button class="pick">Trambús</button
+            ><button class="pick">Tren</button>
+          </div>
+          <div>
+            <button class="pick">Pasajero de Trambús</button
+            ><button class="pick">Pasajero de tren</button>
+          </div>
+          <small id="notice"></small>
+        </details>
+        <div id="flows">
+          <small>PASAJEROS <span id="interval"></span></small>
+          <div>
+            <span
+              ><i data-lucide="arrow-up-right"></i>Suben <b id="in"></b></span
+            ><span
+              ><i data-lucide="arrow-down-right"></i>Bajan (est.)
+              <b id="out"></b
+            ></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="marker" hidden></div>
+    <section id="trip" hidden>
+      <button id="dismiss" title="Cerrar viaje">×</button
+      ><small>VIAJE SIMULADO</small>
+      <h3 id="identity"></h3>
+      <div id="route"></div>
+      <div class="pair">
+        <small>OCUPACIÓN / CAPACIDAD</small><b id="load"></b>
+      </div>
+      <div id="journey"></div>
+      <div id="event"></div>
+      <div class="pair">
+        <progress id="progress" max="1"></progress><span id="amount"></span>
+      </div>
+      <div class="pair">
+        <button id="follow">Seguir</button
+        ><button id="replay">Desde el inicio</button>
+      </div>
+    </section>
+    <aside>
+      <button title="Orientar al norte" id="north">
+        N<svg width="30" height="30" viewBox="0 0 30 30">
+          <path fill="#77b7ff" d="M15 1 24 27 15 21Z" />
+          <path fill="#e9ffff" d="M15 1 6 27 15 21Z" />
+        </svg>
+      </button>
+      <section>
+        <button title="Acercar" id="plus"><i data-lucide="plus"></i></button
+        ><button title="Alejar" id="minus">
+          <i data-lucide="minus"></i>
+        </button>
+      </section>
+      <button title="Restablecer vista" id="home">
+        <i data-lucide="scan"></i>
+      </button>
+    </aside>
+    <section id="timeline">
+      <div class="time"><small>HORA LOCAL</small><b id="clock"></b></div>
+      <button id="play" title="Pausar"></button
+      ><button id="speed" title="Velocidad de simulación">1×</button>
+      <div id="track">
+        <div id="bars"></div>
+        <div id="cursor"></div>
+        <input
+          aria-label="Hora local"
+          type="range"
+          min="0"
+          max="1439"
+          value="510"
+        />
+        <div class="ticks">
+          <span>00:00</span><span>06:00</span><span>12:00</span
+          ><span>18:00</span><span>24:00</span>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <span><kbd>WASD</kbd> Mover</span
+      ><span><i data-lucide="mouse-pointer-2"></i>Seleccionar</span
+      ><span><i data-lucide="move-3d"></i>Arrastrar para girar</span
+      ><span><i data-lucide="mouse"></i>Zoom</span>
+    </footer>
+    <dialog>
+      <button id="close" title="Cerrar">×</button>
+      <h2>Movilidad en Buenos Aires</h2>
+      <p>
+        Recorré los
+        <a href="https://data.buenosaires.gob.ar/dataset/barrios"
+          >48 barrios de CABA</a
+        >
+        con WASD. Arrastrá para girar y usá el botón derecho o dos dedos para
+        desplazarte. Acercate con la rueda o separando dos dedos.
+      </p>
+      <p>
+        Elegí una línea para ver el recorrido. Pasá el cursor por una estación
+        para ver cuánta gente sube y baja. Hacé clic en un vehículo o una
+        persona para seguir su viaje. En verde claro vas a ver a quienes se
+        acercan y esperan, y en naranja a quienes bajan y caminan hasta un
+        edificio.
+      </p>
+      <p>
+        El gráfico muestra los
+        <a href="https://data.buenosaires.gob.ar/dataset/subte-viajes-molinetes"
+          >ingresos al subte</a
+        >
+        cada 15 minutos, promediados sobre 20 días hábiles de octubre de 2024.
+        Estimamos las bajadas según la demanda en hora pico en sentido contrario
+        y el tiempo de viaje entre
+        <a href="https://data.buenosaires.gob.ar/dataset/subte-estaciones"
+          >estaciones</a
+        >.
+      </p>
+      <p>
+        Las
+        <a
+          href="https://static.buenosaires.gob.ar/sites/default/files/2025-04/Informe%20Movilidad%20OMSV%20marzo%202025.pdf#page=32"
+          >31 líneas de colectivos porteñas</a
+        >
+        registraron un promedio de 883.000 transacciones por día hábil ese mes.
+        Las distribuimos entre corredores ilustrativos según su longitud.
+      </p>
+      <p>
+        La
+        <a
+          href="https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MMIGC-SECT-204-26-ANX-1.pdf"
+          >T1 del Trambús</a
+        >
+        usa una traza aproximada de Sáenz a Aeroparque en ambos sentidos, con
+        paradas estimadas. Los
+        <a href="https://data.buenosaires.gob.ar/dataset/estaciones-ferrocarril"
+          >trenes</a
+        >
+        circulan entre estaciones de CABA. Simplificamos las vías y unimos las
+        estaciones del Urquiza y el Belgrano Norte con segmentos rectos.
+      </p>
+      <p>
+        Los totales incluyen las capas de transporte activas. Para trenes y
+        Trambús estimamos la demanda a partir del perfil horario del subte y la
+        frecuencia simulada. Las capacidades supuestas son de 5 personas por
+        auto, 80 por colectivo, 120 por Trambús, 1.000 por subte y 1.500 por
+        tren. Los horarios, viajes y accesos son simulados. A velocidad 1×, cada
+        10 segundos pasa un minuto.
+      </p>
+      <p>
+        El mapa de calor estima la actividad según la
+        <a
+          href="https://www.estadisticaciudad.gob.ar/eyc/wp-content/uploads/2024/07/ir_2024_1877.pdf#page=7"
+          >densidad del censo 2022</a
+        >, las
+        <a href="https://data.buenosaires.gob.ar/dataset/calles">calles</a>, la
+        hora y la demanda en las paradas. Los
+        <a href="https://data.buenosaires.gob.ar/dataset/tejido-urbano"
+          >edificios</a
+        >
+        tienen fachadas simplificadas y alturas exageradas. Usamos los límites
+        de los
+        <a href="https://data.buenosaires.gob.ar/dataset/espacios-verdes"
+          >espacios verdes públicos</a
+        >. Los árboles, los anchos de calle y las marcas viales son
+        ilustrativos.
+      </p>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

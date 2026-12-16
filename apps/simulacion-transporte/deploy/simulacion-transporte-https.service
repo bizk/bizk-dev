@@ -1,0 +1,6 @@
+[Unit]
+Description=Activar HTTPS para el simulador cuando resuelva el DNS
+After=network-online.target nginx.service
+[Service]
+Type=oneshot
+ExecStart=/etc/simulacion-transporte/enable-https

@@ -1,0 +1,12 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+const p = await b.newPage({ viewport: { width: 1360, height: 840 } });
+p.on("pageerror", console.error);
+p.on("console", (m) => console.log(m.text().slice(0, 150)));
+await p.goto("http://localhost:5173");
+await p.evaluate(() => document.querySelector("#play").click());
+await p.screenshot({ path: "/tmp/city.jpg" });
+await p.evaluate(() => document.querySelector("#center").click());
+await p.waitForTimeout(500);
+await p.screenshot({ path: "/tmp/center.jpg" });
+await b.close();

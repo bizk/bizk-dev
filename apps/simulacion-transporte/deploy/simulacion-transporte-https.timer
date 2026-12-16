@@ -1,0 +1,7 @@
+[Unit]
+Description=Verificar DNS del simulador hasta activar HTTPS
+[Timer]
+OnActiveSec=15s
+OnUnitInactiveSec=15min
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Túnel de viento · Aerodinámica</title>
+  </head>
+  <body>
+    <header>
+      <i data-lucide="wind"></i>
+      <h1>Túnel de viento</h1>
+
+      <button id="pause" aria-label="Pausar">
+        <i data-lucide="pause"></i><span>Pausar</span>
+      </button>
+      <button
+        id="reset"
+        title="Restablecer simulación"
+        aria-label="Restablecer simulación"
+      >
+        <i data-lucide="rotate-ccw"></i>
+      </button>
+      <button id="help" title="Ayuda" aria-label="Ayuda">
+        <i data-lucide="circle-help"></i>
+      </button>
+    </header>
+    <main>
+      <section id="stage">
+        <div id="view"></div>
+
+        <div id="legend">
+          <strong id="name"></strong><span id="triangles"></span>
+        </div>
+        <div id="metrics">
+          <span>Viento <b id="instant"></b></span
+          ><span title="Presión dinámica del viento incidente"
+            >Presión dinámica <b id="pressure"></b
+          ></span>
+        </div>
+        <div
+          id="windKey"
+          title="Cambio de velocidad y dirección respecto del viento de entrada"
+        >
+          Cambio del viento
+          <div></div>
+          <span>0 %</span><span>≥ 85 %</span>
+        </div>
+        <div id="scale">
+          <strong>Impacto</strong><span>Pa</span>
+          <div class="ticks">
+            <i></i><span id="tick4"></span><span id="tick3"></span
+            ><span id="tick2"></span><span id="tick1"></span><span>0</span>
+          </div>
+        </div>
+        <button id="home" title="Centrar cámara" aria-label="Centrar cámara">
+          <i data-lucide="scan"></i>
+        </button>
+        <div id="hint">
+          <i data-lucide="mouse"></i>Arrastrá para girar · Rueda para zoom
+        </div>
+        <nav aria-label="Objetos de prueba">
+          <button id="upload"><i data-lucide="upload"></i>Importar 3D</button>
+        </nav>
+        <input type="file" hidden id="file" accept=".obj,.glb,.stl" />
+        <output id="message" role="status" hidden></output>
+      </section>
+      <aside>
+        <h2><i data-lucide="sliders-horizontal"></i> Viento</h2>
+        <label for="speed">Velocidad <b></b></label
+        ><input id="speed" type="range" min="0" max="180" value="60" />
+        <label for="gust">Fluctuación <b></b></label
+        ><input id="gust" type="range" min="0" max="100" value="8" />
+        <div class="angles">
+          <label for="angle"
+            >Origen (°)<input
+              id="angle"
+              type="number"
+              min="0"
+              max="360"
+              step="1"
+              value="235"
+          /></label>
+          <label for="elevation"
+            >Elevación (°)<input
+              id="elevation"
+              type="number"
+              min="-90"
+              max="90"
+              step="1"
+              value="0"
+          /></label>
+        </div>
+        <canvas
+          id="dial"
+          aria-label="Rotar el viento"
+          title="Arrastrá horizontalmente para cambiar el origen y verticalmente para la elevación"
+        ></canvas>
+        <div class="tip">Arrastrá la esfera para girar el viento</div>
+        <h2><i data-lucide="layers"></i>Visualización</h2>
+        <div class="modes">
+          <button id="steady" aria-pressed="true">Líneas</button
+          ><button id="fluid" aria-pressed="false">Fluido</button>
+        </div>
+        <label
+          >Mapa de impacto<input type="checkbox" checked id="heat"
+        /></label>
+        <label
+          >Malla triangular<input type="checkbox" checked id="mesh"
+        /></label>
+        <label
+          >Líneas de flujo<input type="checkbox" checked id="lines"
+        /></label>
+        <label>Partículas<input type="checkbox" checked id="dots" /></label>
+        <label>Grilla<input type="checkbox" checked id="grid" /></label>
+      </aside>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Cerrar">×</button>
+      <h2>Cómo usar el túnel</h2>
+      <p>
+        Elegí un objeto o importá un GLB, OBJ o STL de hasta 30 MB y 250.000
+        triángulos. En Blender, exportá como glTF 2.0 en formato GLB sin
+        compresión. Se usa la geometría estática, sin texturas ni animación. El
+        archivo se procesa en tu navegador.
+      </p>
+      <p>
+        Arrastrá la esfera horizontalmente para cambiar el origen y
+        verticalmente para ajustar la elevación. También podés escribir los
+        grados. El punto marca el origen y la flecha indica hacia dónde sopla.
+        El norte apunta hacia el fondo en la vista inicial. Una elevación
+        positiva hace que el aire venga desde arriba. La fluctuación varía la
+        velocidad alrededor del valor elegido.
+      </p>
+      <p>
+        El mapa de impacto estima la presión normal directa en pascales. El rojo
+        marca la mayor incidencia y el azul, las zonas protegidas o de
+        incidencia rasante. La escala llega a la presión dinámica de la ráfaga
+        máxima configurada. Desactivá el mapa para inspeccionar la malla gris.
+        El movimiento se muestra a escala visual. Los objetos se ajustan al
+        túnel automáticamente.
+      </p>
+      <p>
+        En Líneas se muestra el flujo potencial. En Fluido las líneas continuas
+        se recalculan a medida que evoluciona el aire. En ambos modos, el color
+        de cada línea indica cuánto cambia el vector de velocidad respecto del
+        viento de entrada. El azul indica poco cambio y el rojo, un cambio del
+        85 % o más, ya sea por desvío, frenado o aceleración. La grilla es
+        aproximada y no resuelve la turbulencia fina. No permite estimar fuerzas
+        con precisión.
+      </p>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

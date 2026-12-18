@@ -1,0 +1,10 @@
+{
+  "title": "Un carpincho en el túnel de viento",
+  "category": "Simulación 3D",
+  "summary": "Construí un túnel de viento en el navegador para ver dónde pega el aire y cómo se desvía al rodear un objeto.",
+  "impact": "Seis modelos y dos formas de visualizar el flujo",
+  "technologies": ["Three.js", "WebGL", "Blender"],
+  "display": true,
+  "displayImage": false,
+  "order": 3
+}

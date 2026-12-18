@@ -81,7 +81,10 @@ export function tracker(
       a.r.name;
     $("#load").textContent =
       a.m === 3 ? "1 persona" : a.load + " / " + a.capacity + " pasajeros";
-    const fraction = Math.min(1, a.elapsed / a.duration);
+    const fraction = Math.min(
+      1,
+      a.elapsed / (a.burning ? a.call.at + a.r.dwell : a.duration),
+    );
     $("#progress").value = fraction;
     $("#amount").textContent = Math.floor(fraction * 100) + "%";
     $("#journey").textContent = a.run
@@ -187,7 +190,7 @@ export function tracker(
   function step(dt) {
     if (!following) return;
     const a = selected;
-    elapsed = Math.min(a.duration, elapsed + dt);
+    elapsed = a.burning ? elapsed + dt : Math.min(a.duration, elapsed + dt);
     a.elapsed = elapsed;
     if (a.run) samplePassenger(a, elapsed);
     else if (a.calls) sampleTransit(a, elapsed, a.reverse, a.start);
@@ -197,7 +200,7 @@ export function tracker(
     camera.position.add(delta);
     controls.target.add(delta);
     controls.update();
-    if (elapsed >= a.duration) {
+    if (elapsed >= a.duration || (a.burning && a.progress === 1)) {
       following = false;
       play(false);
       invalidate();

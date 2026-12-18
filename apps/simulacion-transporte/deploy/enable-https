@@ -3,7 +3,16 @@ set -eu
 domain=simulacion-transporte.csyanzon.ar
 root=/var/www/simulacion-transporte
 config=/etc/nginx/conf.d/simulacion-transporte.conf
-getent ahostsv4 "$domain" | awk '{print $1}' | grep -qx '147.93.147.231' || exit 0
+# Comprobar la misma ruta pública que usa Certbot, también detrás de Cloudflare.
+challenge="$root/.well-known/acme-challenge"
+mkdir -p "$challenge"
+probe=$(mktemp "$challenge/check-XXXXXXXXXXXXXXXX")
+trap 'rm -f "$probe"' EXIT
+token=$(cat /proc/sys/kernel/random/uuid)
+printf '%s' "$token" > "$probe"
+chmod 644 "$probe"
+response=$(curl -fsSL --max-time 20 --proto '=http,https' "http://$domain/.well-known/acme-challenge/${probe##*/}") || exit 0
+[ "$response" = "$token" ] || exit 0
 certbot certonly --non-interactive --webroot -w "$root" --cert-name "$domain" -d "$domain" --keep-until-expiring --deploy-hook 'systemctl reload nginx'
 install -m 644 /etc/simulacion-transporte/https.conf "$config"
 if nginx -t && systemctl reload nginx; then

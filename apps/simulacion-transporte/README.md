@@ -1,4 +1,4 @@
-# CityFlux · CABA
+# Simulación Transporte · CABA
 
 Ejecutá `npm ci` y `npm run dev`. Con el servidor en `http://localhost:5173`, corré `npm test` para probar la simulación con Chromium y Playwright. Usá `npm run build` para generar la versión de producción.
 
@@ -76,4 +76,4 @@ Con el servidor de desarrollo abierto, ejecutá `node camera-bench.mjs` para med
 
 El portfolio carga la ficha de `projects/simulacion-transporte`. La aplicación se compila por separado en `apps/simulacion-transporte`. Para volver a desplegarla desde esta carpeta, ejecutá `npm ci` y `./publish.sh`. El script usa SSH y rsync con la clave indicada por `VPS_KEY` o, por defecto, `~/.ssh/github_deploy`. Solo publica los archivos de producción en `/var/www/simulacion-transporte`. Los archivos de configuración van en `/etc/simulacion-transporte`.
 
-El registro A de `simulacion-transporte.csyanzon.ar` debe apuntar a `147.93.147.231` en modo Solo DNS. El temporizador de systemd `simulacion-transporte-https.timer` verifica el registro cada 15 minutos hasta que Certbot emite el certificado y Nginx activa HTTPS. Después se desactiva y la renovación queda a cargo de `certbot.timer`. Para revisar la activación, ejecutá `journalctl -u simulacion-transporte-https.service` en el VPS.
+El registro A de `simulacion-transporte.csyanzon.ar` debe apuntar a `147.93.147.231` con o sin el proxy de Cloudflare. El temporizador de systemd `simulacion-transporte-https.timer` verifica cada 15 minutos que la ruta pública de validación HTTP llegue al VPS hasta que Certbot emite el certificado y Nginx activa HTTPS. Después se desactiva y la renovación queda a cargo de `certbot.timer`. Para revisar la activación, ejecutá `journalctl -u simulacion-transporte-https.service` en el VPS.

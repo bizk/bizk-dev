@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Routes, Route, Navigate, useNavigate, useParams, NavLink, useLocation } from 'react-router-dom'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/a11y-dark.css'
@@ -1354,6 +1354,62 @@ function ProjectArticleView() {
 function App() {
   const location = useLocation()
   const isBlogSectionActive = location.pathname.startsWith('/blog')
+
+
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const context = canvas.getContext('2d')
+    if (!context) return
+
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+
+    context.font = "16px monospace"
+    context.fillStyle = 'white'
+
+    const maxWidth = window.innerWidth
+    const maxHeight = window.innerHeight
+    const CHAR_WIDTH_SPACE = 12;
+    const CHAR_HEIGHT_SPACE = 20;
+
+    const centerY = canvas.height / 2
+    const amplitude = 100
+    const spacing = 0.02
+    const speed = 0.2;
+
+
+    let t = 0 // time
+    const timer = window.setInterval(() => {
+      context.clearRect(0, 0, canvas.width, canvas.height)
+
+
+      for (let w = 0; w < maxWidth; w += CHAR_WIDTH_SPACE) {
+        for (let h = 0; h < maxHeight; h += CHAR_HEIGHT_SPACE) {
+          const sinVal = Math.sin(spacing * w - speed * t)
+          const e = h + amplitude * sinVal
+
+          let symbol = "/"
+          if (sinVal < -0.99) symbol = "#";
+          else if (sinVal > 0.99) symbol = ".";
+          context.fillText(symbol, w, e)
+        }
+        const y = centerY + amplitude * Math.sin(spacing * w - speed * t)
+        context.fillText('#', w, y)
+
+      }
+      t += 1;
+    }, 100)
+
+    return () => window.clearInterval(timer)
+  }, [])
+
+  if (location.pathname.replace(/\/$/, '') === '/ascii-playground') {
+    return <canvas ref={canvasRef} className="ascii-playground" width="1500" height="1500">
+    </canvas>
+  }
 
   return (
     <div className="app-shell">

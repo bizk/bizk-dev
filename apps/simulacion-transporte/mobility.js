@@ -1,3 +1,10 @@
+import {
+  fireSchedule,
+  incidentAt,
+  cancelled,
+  tramOpen,
+  tramClose,
+} from "./incidents.js";
 import { doorNear } from "./frontage.js";
 import { enter, sampleStreet, streetActive } from "./street-motion.js";
 export { sampleStreet } from "./street-motion.js";
@@ -142,11 +149,14 @@ export function createMobility(rand) {
       a.threshold = rand();
     }
   }
+  fireSchedule(fleets[4]);
   return fleets;
 }
 function manifest(a, start, rev) {
   const r = a.r;
-  const stationList = rev ? [...r.stations].reverse() : r.stations;
+  const incident = a.incidents?.find((e) => e.start === start)?.index ?? -1;
+  const ordered = rev ? [...r.stations].reverse() : r.stations;
+  const stationList = incident < 0 ? ordered : ordered.slice(0, incident + 1);
   let load = 0;
   return stationList.map((stop, i) => {
     const d = rev ? r.length - stop.d : stop.d,
@@ -164,7 +174,7 @@ function manifest(a, start, rev) {
           Math.round(stop.ins[b] / departures / (i ? 2 : 1)),
         );
     load += on - off;
-    return { stop, d, at, on, off, load };
+    return { stop, d, at, on, off, load, fire: i === incident };
   });
 }
 export function sampleTransit(a, elapsed, reverse, start) {
@@ -182,16 +192,16 @@ export function sampleTransit(a, elapsed, reverse, start) {
   a.call = c;
   a.progress = progress;
   a.next = a.calls[i + 1];
+  a.burning = c.fire;
   a.load =
     c.load -
     c.on +
     c.off -
     Math.round(c.off * Math.min(1, progress * 2)) +
     Math.round(c.on * Math.max(0, progress * 2 - 1));
-  const d = Math.min(
-    r.length,
-    c.d + Math.max(0, elapsed - c.at - r.dwell) * r.speed,
-  );
+  const d = c.fire
+    ? c.d
+    : Math.min(r.length, c.d + Math.max(0, elapsed - c.at - r.dwell) * r.speed);
   locate(
     r,
     reverse ? r.length - d : d,
@@ -200,6 +210,19 @@ export function sampleTransit(a, elapsed, reverse, start) {
   );
 }
 export function advance(a, t) {
+  if (a.m === 4) {
+    const event = incidentAt(a, t);
+    if (event) {
+      const minute = t < tramOpen ? t + 1440 : t;
+      sampleTransit(
+        a,
+        event.delay + (minute - event.at),
+        event.reverse,
+        event.start,
+      );
+      return;
+    }
+  }
   const cycle = Math.floor((t + a.offset) / a.duration);
   const reverse = !!(cycle % 2),
     start = cycle * a.duration - a.offset;
@@ -214,7 +237,13 @@ export function advance(a, t) {
 export function active(a, t) {
   const b = bin(t);
   if (a.m === 2) return t >= 310 && t < 1435;
-  if (a.m >= 4) return b >= 20 && b < 95;
+  if (a.m === 4) {
+    if (incidentAt(a, t)) return true;
+    const start =
+      Math.floor((t + a.offset) / a.duration) * a.duration - a.offset;
+    return t >= tramOpen && t < tramClose && !cancelled(a, start);
+  }
+  if (a.m === 5) return b >= 20 && b < 95;
   if (a.m === 1) return true;
   return streetActive(a, t, profile[b]);
 }
@@ -223,7 +252,10 @@ export function active(a, t) {
 function serviceRun(vehicle, cycle) {
   const start = cycle * vehicle.duration - vehicle.offset,
     reverse = !!(cycle % 2);
-  const calls = manifest(vehicle, start, reverse);
+  const calls =
+    vehicle.m === 4 && cancelled(vehicle, start)
+      ? []
+      : manifest(vehicle, start, reverse);
   // Cumulative ranges match each boarding ordinal to its eventual exit.
   // Create passenger objects only near a visible stop and time.
   let arrivals = 0,

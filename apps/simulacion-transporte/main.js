@@ -1,3 +1,4 @@
+import { smokeEffect, fireSchedule } from "./incidents.js";
 import { cameraGeometry, pathTiles } from "./visibility.js";
 import { crowdProps } from "./crowd.js";
 import { landscape } from "./landscape.js";
@@ -547,6 +548,27 @@ $("#heat").onclick = () => {
 };
 const depthMap = cityDepth(renderer, scene, camera);
 const fleets = createMobility(rand);
+if (
+  import.meta.env.DEV &&
+  new URLSearchParams(location.search).get("prueba") === "aeroparque"
+) {
+  // Interrumpir solo la salida más reciente desde la cabecera de Aeroparque.
+  let latest = -Infinity,
+    unit;
+  for (const a of fleets[4]) {
+    const cycle = Math.floor((time + a.offset) / a.duration);
+    const start = cycle * a.duration - a.offset;
+    if (cycle % 2 && start > latest) {
+      unit = a;
+      latest = start;
+    }
+  }
+  fireSchedule(fleets[4], Math.random, { unit, start: latest });
+  advance(unit, time);
+  controls.target.set(unit.x, 0, unit.z);
+  camera.position.copy(controls.target).add(vec(1.4, 3.6, 1.8));
+  controls.update();
+}
 const heatmap = createHeatmap(scene, fleets[3], () => (dirty = true));
 const visible = [];
 const tracking = tracker(
@@ -608,7 +630,9 @@ const flags = batch(groups[1], stopSigns.length, "#ffb348", 5);
 const door = batch(scene, 1, "#021327", 5),
   doorLight = batch(scene, 1, "#6dfff2", 6);
 const crowds = crowdProps(groups[3], boarding.instanceMatrix.count);
+const smoke = smokeEffect(groups[4], 1, batch, camera);
 const batches = [
+  smoke.mesh,
   ...crowds,
   signs,
   flags,
@@ -705,6 +729,7 @@ const stopRange = new T.Sphere(pos, 8.5);
 function drawFleet(t, distance) {
   routes.overlay.visible = groups[1].visible;
   visible.length = 0;
+
   batches.forEach((mesh) => (mesh.count = 0));
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(
@@ -726,6 +751,7 @@ function drawFleet(t, distance) {
       if (z > far || !keep(a.id, (far - z) / (far - near))) return;
     }
     visible.push(a);
+    if (a.burning) smoke.draw(a, distance);
     const m = a.m;
     const mesh = a.transfer
       ? a.elapsed + a.begin < a.offAt
@@ -904,6 +930,7 @@ function drawFleet(t, distance) {
         transitPassengers(a, t, stopInView, emitRider, enqueue);
     }
   }
+
   drawQueues();
   if (subject) emit(subject);
   if (distance < 35 && groups[1].visible)
@@ -1124,6 +1151,8 @@ function playback() {
   createIcons({ icons });
 }
 $("#play").onclick = () => {
+  if (!running && tracking.subject?.burning && !tracking.following)
+    tracking.close();
   running = !running;
   playback();
 };

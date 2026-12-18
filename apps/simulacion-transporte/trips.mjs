@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import {
   createMobility,
   advance,
+  active,
   sampleTransit,
   transitPassengers,
   samplePassenger,
   sampleStreet,
   detail,
 } from "./mobility.js";
+import { fireSchedule } from "./incidents.js";
 import { joinFronts } from "./frontage.js";
 const lot = {
   x: 0,
@@ -35,6 +37,39 @@ for (const change of [
   assert.equal(joinFronts([lot, { ...next, ...change }]).length, 2);
 }
 const fleets = createMobility(Math.random);
+// Forzar conflictos entre todas las salidas y recorrer el día en ambos sentidos.
+const trams = fleets[4].map((a) => ({ ...a }));
+fireSchedule(trams, () => 0.05);
+assert(trams.every((a) => !a.incidents.length));
+fireSchedule(trams, () => 0.04999);
+const events = trams.flatMap((a) => a.incidents).sort((a, b) => a.at - b.at);
+assert(events.length > 10);
+for (const [i, e] of events.entries()) {
+  assert.equal(e.end, e.at + 60);
+  if (i) assert(e.at >= events[i - 1].end);
+}
+function stopped(t) {
+  return trams.filter((a) => {
+    if (!active(a, t)) return false;
+    advance(a, t);
+    return a.burning;
+  });
+}
+for (const event of events.toReversed()) {
+  const unit = trams.find((a) => a.incidents.includes(event));
+  assert(!stopped(event.end % 1440).includes(unit));
+  assert.deepEqual(stopped(event.at), [unit]);
+  const halt = unit.call;
+  assert(halt.fire && halt.on === 0);
+  const position = [unit.x, unit.z];
+  assert.deepEqual(stopped((event.end - 0.001) % 1440), [unit]);
+  assert.deepEqual([unit.x, unit.z], position);
+  assert.equal(unit.load, 0);
+  assert(!stopped(event.at - 0.001).includes(unit));
+}
+for (let t = 0; t < 1440; t++) assert(stopped(t).length <= 1);
+const late = trams.find((a) => a.incidents.some((e) => e.end > 1440));
+assert(late && stopped(0).includes(late));
 for (const mode of [1, 2, 4]) {
   let joined = 0;
   for (const v of fleets[mode]) {
@@ -164,7 +199,7 @@ try {
     console.log(e);
     errors.push(e.message);
   });
-  await p.goto("http://localhost:5173");
+  await p.goto(process.env.APP_URL || "http://localhost:5173");
   const click = (id) =>
     p.evaluate((id) => document.querySelector("#" + id).click(), id);
   await click("play");
@@ -209,6 +244,7 @@ try {
       title.startsWith(label) ||
         (i === 3 && /Subiendo|Bajando|Pasajero de colectivo/.test(title)),
     );
+    await p.waitForSelector("#marker", { state: "visible" });
     const [x, y] = await p.evaluate(() =>
       ["left", "top"].map((k) =>
         parseFloat(document.querySelector("#marker").style[k]),

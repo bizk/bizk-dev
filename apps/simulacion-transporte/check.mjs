@@ -19,7 +19,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://localhost:5173");
+  await page.goto(process.env.APP_URL || "http://localhost:5173");
   await page.waitForSelector("canvas");
   await page.evaluate(() => {
     const click = (id) => document.querySelector(id).click();

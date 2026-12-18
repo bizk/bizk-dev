@@ -1,3 +1,10 @@
+.ascii-playground {
+  position: fixed;
+  inset: 0;
+  background: #555;
+  width: 100vw;
+}
+
 .app-shell {
   position: relative;
   min-height: 100vh;
